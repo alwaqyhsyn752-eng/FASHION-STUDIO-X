@@ -31,10 +31,10 @@ jobs:
 
       - name: Install Android packages
         run: |
-          sdkmanager --install "platforms;android-37" "build-tools;36.0.0"
+          sdkmanager --install "platforms;android-36" "build-tools;36.0.0"
 
           if [ ! -f "$ANDROID_HOME/platforms/android-37.0/android.jar" ]; then
-            ln -s "$ANDROID_HOME/platforms/android-37" \
+            ln -s "$ANDROID_HOME/platforms/android-36" \
               "$ANDROID_HOME/platforms/android-37.0"
           fi
 
