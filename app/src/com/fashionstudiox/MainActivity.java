@@ -4,6 +4,9 @@ import android.app.Activity;
 import android.os.Bundle;
 import android.os.Environment;
 import android.content.ContentValues;
+import android.content.Intent;
+import android.graphics.BitmapFactory;
+import android.graphics.RectF;
 import android.graphics.Bitmap;
 import android.graphics.Canvas;
 import android.graphics.Color;
@@ -26,6 +29,7 @@ import java.util.Date;
 import java.util.Locale;
 
 public class MainActivity extends Activity {
+    private static final int REQUEST_IMPORT_IMAGE = 7101;
     private DrawingView drawing;
     private int selectedColor = Color.BLACK;
     private boolean eraser = false;
@@ -82,6 +86,7 @@ public class MainActivity extends Activity {
         });
 
         addTool(tools, "حفظ PNG", v -> saveDrawing());
+        addTool(tools, "استيراد صورة", v -> importImage());
 
         scroll.addView(tools);
         header.addView(scroll);
@@ -101,6 +106,59 @@ public class MainActivity extends Activity {
         root.addView(footer);
 
         setContentView(root);
+    }
+
+
+    private void importImage() {
+        Intent intent = new Intent(Intent.ACTION_OPEN_DOCUMENT);
+        intent.addCategory(Intent.CATEGORY_OPENABLE);
+        intent.setType("image/*");
+        startActivityForResult(intent, REQUEST_IMPORT_IMAGE);
+    }
+
+    @Override
+    protected void onActivityResult(int requestCode, int resultCode, Intent data) {
+        super.onActivityResult(requestCode, resultCode, data);
+        if (requestCode != REQUEST_IMPORT_IMAGE ||
+                resultCode != RESULT_OK || data == null ||
+                data.getData() == null) return;
+
+        try {
+            android.net.Uri uri = data.getData();
+            getContentResolver().takePersistableUriPermission(
+                    uri, Intent.FLAG_GRANT_READ_URI_PERMISSION);
+            Bitmap image = decodeImportedImage(uri);
+            if (image == null) throw new Exception("تعذر قراءة الصورة");
+            drawing.setBackgroundImage(image);
+            Toast.makeText(this, "تم استيراد الصورة إلى مساحة الرسم",
+                    Toast.LENGTH_LONG).show();
+        } catch (Exception e) {
+            Toast.makeText(this, "فشل استيراد الصورة: " + e.getMessage(),
+                    Toast.LENGTH_LONG).show();
+        }
+    }
+
+    private Bitmap decodeImportedImage(android.net.Uri uri) throws Exception {
+        BitmapFactory.Options bounds = new BitmapFactory.Options();
+        bounds.inJustDecodeBounds = true;
+        try (java.io.InputStream in = getContentResolver().openInputStream(uri)) {
+            if (in == null) throw new Exception("تعذر فتح الصورة");
+            BitmapFactory.decodeStream(in, null, bounds);
+        }
+
+        int sample = 1;
+        while (bounds.outWidth / sample > 2048 ||
+                bounds.outHeight / sample > 2048) {
+            sample *= 2;
+        }
+
+        BitmapFactory.Options options = new BitmapFactory.Options();
+        options.inSampleSize = sample;
+        options.inPreferredConfig = Bitmap.Config.ARGB_8888;
+        try (java.io.InputStream in = getContentResolver().openInputStream(uri)) {
+            if (in == null) throw new Exception("تعذر قراءة الصورة");
+            return BitmapFactory.decodeStream(in, null, options);
+        }
     }
 
     private void setColor(int color) {
@@ -196,6 +254,7 @@ public class MainActivity extends Activity {
 
     static class DrawingView extends View {
         private final ArrayList<Stroke> strokes = new ArrayList<>();
+        private Bitmap backgroundImage;
         private Stroke current;
         private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
 
@@ -208,6 +267,15 @@ public class MainActivity extends Activity {
             super(context);
             setBackgroundColor(Color.WHITE);
             setLayerType(View.LAYER_TYPE_SOFTWARE, null);
+        }
+
+
+        void setBackgroundImage(Bitmap image) {
+            if (backgroundImage != null && !backgroundImage.isRecycled()) {
+                backgroundImage.recycle();
+            }
+            backgroundImage = image;
+            invalidate();
         }
 
         void setTool(int color, boolean erase) {
