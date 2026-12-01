@@ -3,8 +3,13 @@ set -e
 
 cd "$(dirname "$0")"
 
-export ANDROID_HOME="$PREFIX/opt/android-sdk"
-export ANDROID_SDK_ROOT="$ANDROID_HOME"
+if [ -z "${ANDROID_HOME:-}" ]; then
+    : "${PREFIX:?ERROR: PREFIX is required on Termux}"
+    ANDROID_HOME="$PREFIX/opt/android-sdk"
+fi
+
+export ANDROID_HOME
+export ANDROID_SDK_ROOT="${ANDROID_SDK_ROOT:-$ANDROID_HOME}"
 
 ANDROID_JAR="$ANDROID_HOME/platforms/android-37.0/android.jar"
 BUILD="$PWD/build"
