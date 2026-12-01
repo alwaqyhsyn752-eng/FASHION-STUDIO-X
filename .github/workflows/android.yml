@@ -24,9 +24,13 @@ jobs:
           distribution: temurin
           java-version: '21'
 
+      - name: Setup Android SDK
+        uses: android-actions/setup-android@v4
+        with:
+          packages: 'platform-tools'
+
       - name: Install Android packages
         run: |
-          yes | sdkmanager --licenses
           sdkmanager --install "platforms;android-37" "build-tools;36.0.0"
 
           if [ ! -f "$ANDROID_HOME/platforms/android-37.0/android.jar" ]; then
