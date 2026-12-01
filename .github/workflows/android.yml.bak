@@ -1,0 +1,60 @@
+name: Android CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Java
+        uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: Setup Android SDK
+        uses: android-actions/setup-android@v4
+        with:
+          packages: 'platform-tools'
+
+      - name: Install Android packages
+        run: |
+          sdkmanager --install "platforms;android-37" "build-tools;36.0.0"
+
+          if [ ! -f "$ANDROID_HOME/platforms/android-37.0/android.jar" ]; then
+            ln -s "$ANDROID_HOME/platforms/android-37" \
+              "$ANDROID_HOME/platforms/android-37.0"
+          fi
+
+          echo "$ANDROID_HOME/build-tools/36.0.0" >> "$GITHUB_PATH"
+
+      - name: Build APK
+        run: |
+          chmod +x build.sh
+          ./build.sh
+
+      - name: Verify APK
+        run: |
+          apksigner verify --verbose \
+            build/FASHION_STUDIO_X_0.1.apk
+          aapt dump badging \
+            build/FASHION_STUDIO_X_0.1.apk
+
+      - name: Upload CI APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: fashion-studio-x-ci
+          path: build/FASHION_STUDIO_X_0.1.apk
+          if-no-files-found: error

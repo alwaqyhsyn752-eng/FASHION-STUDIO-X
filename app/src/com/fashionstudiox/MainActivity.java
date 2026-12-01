@@ -26,7 +26,6 @@ import java.util.Date;
 import java.util.Locale;
 
 public class MainActivity extends Activity {
-
     private DrawingView drawing;
     private int selectedColor = Color.BLACK;
     private boolean eraser = false;
@@ -77,7 +76,6 @@ public class MainActivity extends Activity {
         addTool(tools, "أخضر", v -> setColor(Color.rgb(0, 140, 70)));
 
         addTool(tools, "تراجع", v -> drawing.undo());
-
         addTool(tools, "مسح", v -> {
             drawing.clear();
             Toast.makeText(this, "تم مسح اللوحة", Toast.LENGTH_SHORT).show();
@@ -172,7 +170,6 @@ public class MainActivity extends Activity {
             Toast.makeText(this,
                     "تم حفظ التصميم في Pictures/FashionStudioX",
                     Toast.LENGTH_LONG).show();
-
         } catch (Exception e) {
             if (uri != null) {
                 getContentResolver().delete(uri, null, null);
@@ -183,10 +180,6 @@ public class MainActivity extends Activity {
         } finally {
             bitmap.recycle();
         }
-    }
-
-    interface PointListener {
-        void onPoint(float x, float y, float pressure);
     }
 
     static class Stroke {
@@ -202,17 +195,14 @@ public class MainActivity extends Activity {
     }
 
     static class DrawingView extends View {
-
         private final ArrayList<Stroke> strokes = new ArrayList<>();
         private Stroke current;
         private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
 
         private int currentColor = Color.BLACK;
         private boolean currentEraser = false;
-
         private float lastX;
         private float lastY;
-        private float lastPressure = 1f;
 
         DrawingView(Activity context) {
             super(context);
@@ -264,25 +254,18 @@ public class MainActivity extends Activity {
                     int tool = event.getToolType(0);
                     float pressure = event.getPressure();
                     if (pressure <= 0) pressure = 1f;
-
                     float width = 9f;
-
                     if (tool == MotionEvent.TOOL_TYPE_STYLUS) {
                         width = Math.max(2f,
                                 Math.min(22f, 9f * (0.4f + pressure)));
                     }
-
                     if (currentEraser) width = 32f;
-
                     current = new Stroke(
                             currentEraser ? Color.WHITE : currentColor,
                             width);
-
                     current.path.moveTo(x, y);
                     lastX = x;
                     lastY = y;
-                    lastPressure = pressure;
-
                     strokes.add(current);
                     invalidate();
                     return true;
@@ -290,13 +273,11 @@ public class MainActivity extends Activity {
 
                 case MotionEvent.ACTION_MOVE: {
                     if (current == null) return true;
-
                     for (int i = 0; i < event.getHistorySize(); i++) {
                         addSmoothPoint(
                                 event.getHistoricalX(0, i),
                                 event.getHistoricalY(0, i));
                     }
-
                     addSmoothPoint(x, y);
                     invalidate();
                     return true;
@@ -317,16 +298,13 @@ public class MainActivity extends Activity {
                     invalidate();
                     return true;
             }
-
             return true;
         }
 
         private void addSmoothPoint(float x, float y) {
             float midX = (lastX + x) / 2f;
             float midY = (lastY + y) / 2f;
-
             current.path.quadTo(lastX, lastY, midX, midY);
-
             lastX = x;
             lastY = y;
         }

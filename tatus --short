@@ -1,0 +1,29 @@
+[1mdiff --git a/.gitignore b/.gitignore[m
+[1mindex e264d48..6d8eb9a 100644[m
+[1m--- a/.gitignore[m
+[1m+++ b/.gitignore[m
+[36m@@ -2,3 +2,4 @@[m [mbuild/[m
+ *.jks[m
+ *.keystore[m
+ local.properties[m
+[32m+[m[32mgithub_download/[m
+[1mdiff --git a/build.sh b/build.sh[m
+[1mindex 7a1f86e..b08c460 100755[m
+[1m--- a/build.sh[m
+[1m+++ b/build.sh[m
+[36m@@ -3,8 +3,13 @@[m [mset -e[m
+ [m
+ cd "$(dirname "$0")"[m
+ [m
+[31m-export ANDROID_HOME="$PREFIX/opt/android-sdk"[m
+[31m-export ANDROID_SDK_ROOT="$ANDROID_HOME"[m
+[32m+[m[32mif [ -z "${ANDROID_HOME:-}" ]; then[m
+[32m+[m[32m    : "${PREFIX:?ERROR: PREFIX is required on Termux}"[m
+[32m+[m[32m    ANDROID_HOME="$PREFIX/opt/android-sdk"[m
+[32m+[m[32mfi[m
+[32m+[m
+[32m+[m[32mexport ANDROID_HOME[m
+[32m+[m[32mexport ANDROID_SDK_ROOT="${ANDROID_SDK_ROOT:-$ANDROID_HOME}"[m
+ [m
+ ANDROID_JAR="$ANDROID_HOME/platforms/android-37.0/android.jar"[m
+ BUILD="$PWD/build"[m
